@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Account,
   AgentLogEntry,
@@ -15,7 +15,6 @@ import {
 } from '../types';
 import {
   DEFAULT_AI_SETTINGS,
-  generateSeedTrades,
   INITIAL_ACCOUNTS,
   INITIAL_AGENT_LOGS,
   INITIAL_AGENTS,
@@ -25,9 +24,15 @@ import {
   INITIAL_RULES,
 } from '../data/seed';
 import { computeAccountBalance, computeStats, filterTrades } from '../utils/analytics';
+import {
+  convertDhanLegsToTrades,
+  fetchDhanTrades,
+  getISTParts,
+  getNextDhanAutoSyncLabel,
+  loadDhanConfig,
+  saveDhanConfig,
+} from '../utils/dhan';
 import { runAutoTagger } from '../utils/zellaAI';
-
-const STORAGE_KEY = 'zellajournal_state_v1';
 
 interface Toast {
   id: string;
@@ -48,32 +53,62 @@ interface PersistedState {
   aiSettings: AISettings;
 }
 
+const STORAGE_KEY = 'zellajournal_state_v2';
+const LEGACY_STORAGE_KEY = 'zellajournal_state_v1';
+
+function isDhanTrade(t: Trade): boolean {
+  return t.id.startsWith('dhan-') || t.tags.includes('DhanHQ');
+}
+
 function loadInitialState(): PersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      if (Array.isArray(parsed.trades) && parsed.trades.length > 0) {
-        return {
-          accounts: (parsed.accounts ?? INITIAL_ACCOUNTS).map((a) => ({ ...a, currency: 'INR' as const })),
-          trades: parsed.trades,
-          playbooks: parsed.playbooks ?? INITIAL_PLAYBOOKS,
-          journalEntries: parsed.journalEntries ?? INITIAL_JOURNAL_ENTRIES,
-          notes: parsed.notes ?? INITIAL_NOTES,
-          rules: parsed.rules ?? INITIAL_RULES,
-          agents: parsed.agents ?? INITIAL_AGENTS,
-          agentLogs: parsed.agentLogs ?? INITIAL_AGENT_LOGS,
-          chatMessages: parsed.chatMessages ?? [],
-          aiSettings: { ...DEFAULT_AI_SETTINGS, ...(parsed.aiSettings ?? {}) },
-        };
-      }
+      return {
+        accounts:
+          Array.isArray(parsed.accounts) && parsed.accounts.length > 0
+            ? parsed.accounts.map((a) => ({ ...a, currency: 'INR' as const }))
+            : INITIAL_ACCOUNTS,
+        trades: Array.isArray(parsed.trades) ? parsed.trades : [],
+        playbooks: parsed.playbooks ?? INITIAL_PLAYBOOKS,
+        journalEntries: parsed.journalEntries ?? INITIAL_JOURNAL_ENTRIES,
+        notes: parsed.notes ?? INITIAL_NOTES,
+        rules: parsed.rules ?? INITIAL_RULES,
+        agents: parsed.agents ?? INITIAL_AGENTS,
+        agentLogs: parsed.agentLogs ?? INITIAL_AGENT_LOGS,
+        chatMessages: parsed.chatMessages ?? [],
+        aiSettings: { ...DEFAULT_AI_SETTINGS, ...(parsed.aiSettings ?? {}) },
+      };
+    }
+
+    // One-time migration from v1: DROP all demo trades & US accounts, KEEP real Dhan trades + user settings
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw) as Partial<PersistedState>;
+      const keptDhanTrades = (legacy.trades ?? [])
+        .filter(isDhanTrade)
+        .map((t) => ({ ...t, accountId: 'acc-dhan' }));
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      return {
+        accounts: INITIAL_ACCOUNTS,
+        trades: keptDhanTrades,
+        playbooks: legacy.playbooks ?? INITIAL_PLAYBOOKS,
+        journalEntries: INITIAL_JOURNAL_ENTRIES,
+        notes: INITIAL_NOTES,
+        rules: legacy.rules ?? INITIAL_RULES,
+        agents: legacy.agents ?? INITIAL_AGENTS,
+        agentLogs: INITIAL_AGENT_LOGS,
+        chatMessages: [],
+        aiSettings: { ...DEFAULT_AI_SETTINGS, ...(legacy.aiSettings ?? {}) },
+      };
     }
   } catch {
     // ignore corrupted local storage
   }
   return {
     accounts: INITIAL_ACCOUNTS,
-    trades: generateSeedTrades(),
+    trades: [],
     playbooks: INITIAL_PLAYBOOKS,
     journalEntries: INITIAL_JOURNAL_ENTRIES,
     notes: INITIAL_NOTES,
@@ -118,16 +153,22 @@ interface JournalContextValue {
   chatMessages: ChatMessage[];
   aiSettings: AISettings;
   stats: ReturnType<typeof computeStats>;
+  dhanAutoSyncEnabled: boolean;
+  setDhanAutoSyncEnabled: (enabled: boolean) => void;
+  dhanLastAutoSync: string | null;
+  dhanLastAutoSyncStatus: string;
+  dhanNextAutoSync: string;
 
   // Mutations
   addTrade: (t: Trade) => void;
-  addTradesBulk: (newTrades: Trade[]) => void;
+  addTradesBulk: (newTrades: Trade[], opts?: { silentIfEmpty?: boolean }) => number;
   updateTrade: (id: string, patch: Partial<Trade>) => void;
   deleteTrade: (id: string) => void;
   tagTradesBulk: (ids: string[], tag: string, mistake?: string) => number;
   assignPlaybookBulk: (ids: string[], playbookId: string | null) => void;
   addAccount: (acc: Omit<Account, 'id' | 'lastSynced' | 'currentBalance'>) => Account;
   syncBroker: (accountId?: string) => void;
+  clearNonDhanTrades: () => void;
   upsertJournalEntry: (date: string, patch: Partial<DayJournalEntry>) => void;
   addNote: (note: Omit<NotebookNote, 'id' | 'updatedAt'>) => NotebookNote;
   updateNote: (id: string, patch: Partial<NotebookNote>) => void;
@@ -160,6 +201,14 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [showAddTradeModal, setShowAddTradeModal] = useState(false);
   const [showCopilotDrawer, setShowCopilotDrawer] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [dhanAutoSyncEnabled, setDhanAutoSyncEnabledState] = useState<boolean>(
+    () => loadDhanConfig().autoSyncEnabled
+  );
+  const [dhanLastAutoSync, setDhanLastAutoSync] = useState<string | null>(null);
+  const [dhanLastAutoSyncStatus, setDhanLastAutoSyncStatus] = useState<string>('Armed · waiting for next 09:30–16:00 IST slot');
+  const [dhanNextAutoSync, setDhanNextAutoSync] = useState<string>(() => getNextDhanAutoSyncLabel());
+  const lastDhanSlotRef = useRef<string>('');
+  const dhanSyncingRef = useRef<boolean>(false);
 
   // Persist to localStorage
   useEffect(() => {
@@ -222,10 +271,25 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
     pushToast(`Logged ${t.symbol} ${t.side} (${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl.toFixed(0)})`);
   };
 
-  const addTradesBulk = (newTrades: Trade[]) => {
-    if (newTrades.length === 0) return;
+  const addTradesBulk = (
+    newTrades: Trade[],
+    opts?: { silentIfEmpty?: boolean }
+  ): number => {
+    if (newTrades.length === 0) return 0;
+    const existingIds = new Set(state.trades.map((t) => t.id));
+    const uniqueNew = newTrades.filter((t) => !existingIds.has(t.id));
+    if (uniqueNew.length === 0) {
+      if (!opts?.silentIfEmpty) {
+        pushToast('All trades from this sync are already imported.', 'info');
+      }
+      return 0;
+    }
+
     setState((prev) => {
-      let combined = [...newTrades, ...prev.trades].sort((a, b) =>
+      const prevIds = new Set(prev.trades.map((t) => t.id));
+      const fresh = newTrades.filter((t) => !prevIds.has(t.id));
+      if (fresh.length === 0) return prev;
+      let combined = [...fresh, ...prev.trades].sort((a, b) =>
         b.entryTime.localeCompare(a.entryTime)
       );
       let tagCount = 0;
@@ -250,8 +314,90 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
         : prev.agentLogs;
       return { ...prev, trades: combined, agentLogs: logs };
     });
-    pushToast(`Imported ${newTrades.length} trades cleanly.`);
+    const skipped = newTrades.length - uniqueNew.length;
+    pushToast(
+      skipped > 0
+        ? `Imported ${uniqueNew.length} new trades (${skipped} duplicates skipped).`
+        : `Imported ${uniqueNew.length} trades cleanly.`
+    );
+    return uniqueNew.length;
   };
+
+  const setDhanAutoSyncEnabled = (enabled: boolean) => {
+    setDhanAutoSyncEnabledState(enabled);
+    const cfg = loadDhanConfig();
+    saveDhanConfig({ ...cfg, autoSyncEnabled: enabled });
+    setDhanNextAutoSync(getNextDhanAutoSyncLabel());
+    setDhanLastAutoSyncStatus(
+      enabled ? 'Armed · every 30 min (09:30–16:00 IST)' : 'Paused'
+    );
+    pushToast(
+      enabled
+        ? 'Dhan auto-sync enabled (every 30 min, 09:30–16:00 IST).'
+        : 'Dhan auto-sync paused.',
+      'info'
+    );
+  };
+
+  // Automatic DhanHQ v2 sync every 30 minutes between 09:30 and 16:00 IST (Mon–Fri)
+  const addTradesBulkRef = useRef(addTradesBulk);
+  addTradesBulkRef.current = addTradesBulk;
+  const accountsRef = useRef(state.accounts);
+  accountsRef.current = state.accounts;
+
+  useEffect(() => {
+    if (!dhanAutoSyncEnabled) return;
+
+    const tick = async () => {
+      const now = new Date();
+      setDhanNextAutoSync(getNextDhanAutoSyncLabel(now));
+      const ist = getISTParts(now);
+
+      if (!ist.inMarketWindow) return;
+      // Trigger on :00 and :30 slots (within the 30-min slot once per slotKey)
+      if (ist.slotKey === lastDhanSlotRef.current || dhanSyncingRef.current) return;
+      // Avoid firing a 09:00 slot (only 09:30 onward)
+      if (ist.totalMinutes < 9 * 60 + 30 || ist.totalMinutes > 16 * 60) return;
+
+      lastDhanSlotRef.current = ist.slotKey;
+      dhanSyncingRef.current = true;
+      try {
+        const cfg = loadDhanConfig();
+        const rawLegs = await fetchDhanTrades(cfg, 'today');
+        const dhanAcc = accountsRef.current.find((a) =>
+          a.broker.toLowerCase().includes('dhan')
+        );
+        const targetAccId = dhanAcc?.id ?? accountsRef.current[0]?.id ?? 'acc-main';
+        const { trades: matched, openLegsCount } = convertDhanLegsToTrades(rawLegs, targetAccId);
+        const added = addTradesBulkRef.current(matched, { silentIfEmpty: true });
+        setDhanLastAutoSync(new Date().toISOString());
+        setDhanLastAutoSyncStatus(
+          `OK (${ist.slotKey.slice(11)} IST) · ${added} new trade(s), ${openLegsCount} open leg(s)`
+        );
+        if (dhanAcc) {
+          setState((prev) => ({
+            ...prev,
+            accounts: prev.accounts.map((a) =>
+              a.id === dhanAcc.id ? { ...a, lastSynced: new Date().toISOString() } : a
+            ),
+          }));
+        }
+      } catch (err) {
+        setDhanLastAutoSync(new Date().toISOString());
+        setDhanLastAutoSyncStatus(
+          `Skipped (${ist.slotKey.slice(11)} IST) · ${
+            err instanceof Error ? err.message : 'Proxy offline'
+          }`
+        );
+      } finally {
+        dhanSyncingRef.current = false;
+      }
+    };
+
+    const timer = window.setInterval(tick, 30 * 1000);
+    tick();
+    return () => window.clearInterval(timer);
+  }, [dhanAutoSyncEnabled]);
 
   const updateTrade = (id: string, patch: Partial<Trade>) => {
     setState((prev) => ({
@@ -303,55 +449,54 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return newAcc;
   };
 
-  const syncBroker = (accountId?: string) => {
-    const now = new Date().toISOString();
-    const targets = accountId
-      ? state.accounts.filter((a) => a.id === accountId)
-      : state.accounts;
-    const sampleAcc = targets[0] ?? state.accounts[0];
-    const isFutures = sampleAcc.broker.toLowerCase().includes('topstep') || sampleAcc.broker.toLowerCase().includes('tradovate');
-    const symbol = isFutures ? 'MES' : 'NVDA';
-    const entryPrice = isFutures ? 5984.5 : 143.2;
-    const pnl = Math.round((Math.random() * 900 - 220) * 100) / 100;
-    const risk = isFutures ? 250 : 420;
-    const newTrade: Trade = {
-      id: `sync-${Date.now()}`,
-      accountId: sampleAcc.id,
-      symbol,
-      assetClass: isFutures ? 'futures' : 'stocks',
-      side: pnl >= 0 ? 'LONG' : 'SHORT',
-      qty: isFutures ? 3 : 120,
-      entryPrice,
-      exitPrice: Math.round((entryPrice + (pnl >= 0 ? 1.8 : -0.9)) * 100) / 100,
-      stopLoss: Math.round((entryPrice - 1.2) * 100) / 100,
-      takeProfit: Math.round((entryPrice + 3.2) * 100) / 100,
-      entryTime: '2026-12-30T14:45:00Z',
-      exitTime: '2026-12-30T15:18:00Z',
-      fees: isFutures ? 4.2 : 3.1,
-      grossPnl: Math.round((pnl + (isFutures ? 4.2 : 3.1)) * 100) / 100,
-      netPnl: pnl,
-      riskAmount: risk,
-      rMultiple: Math.round((pnl / risk) * 100) / 100,
-      mae: Math.round(risk * (pnl >= 0 ? 0.25 : 1.1)),
-      mfe: Math.round(pnl >= 0 ? pnl * 1.28 : risk * 0.35),
-      playbookId: pnl >= 0 ? 'pb-orb' : 'pb-vwap-fade',
-      tags: ['Auto-Synced', 'Afternoon'],
-      mistakes: pnl < 0 ? ['Chased Entry'] : [],
-      emotion: pnl >= 0 ? 'Focused' : 'FOMO',
-      rating: pnl >= 0 ? 4 : 2,
-      notes: `Auto-synced execution pulled from ${sampleAcc.broker}.`,
-      autoTagged: true,
-      multiplier: isFutures ? 5 : 1,
-    };
+  const syncBroker = async (accountId?: string) => {
+    const cfg = loadDhanConfig();
+    const targetId = accountId ?? state.accounts.find((a) => a.broker.toLowerCase().includes('dhan'))?.id ?? 'acc-dhan';
+    try {
+      const rawLegs = await fetchDhanTrades(cfg, 'today');
+      const { trades: matched, openLegsCount } = convertDhanLegsToTrades(rawLegs, targetId);
+      const added = addTradesBulk(matched, { silentIfEmpty: true });
+      const now = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        accounts: prev.accounts.map((a) =>
+          a.id === targetId ? { ...a, lastSynced: now } : a
+        ),
+      }));
+      setDhanLastAutoSync(now);
+      setDhanLastAutoSyncStatus(
+        `OK (manual) · ${added} new trade(s), ${openLegsCount} open leg(s)`
+      );
+      pushToast(
+        added > 0
+          ? `Synced ${added} new Dhan trade(s).`
+          : `Dhan synced — no new closed trades (${openLegsCount} open leg(s)).`,
+        added > 0 ? 'success' : 'info'
+      );
+    } catch (err) {
+      pushToast(
+        err instanceof Error
+          ? `Dhan sync failed: ${err.message} (check npm run dhan-proxy & .env)`
+          : 'Dhan sync failed — start npm run dhan-proxy.',
+        'warning'
+      );
+    }
+  };
 
+  const clearNonDhanTrades = () => {
+    const before = state.trades.length;
+    const kept = state.trades.filter(isDhanTrade);
+    const removed = before - kept.length;
     setState((prev) => ({
       ...prev,
-      accounts: prev.accounts.map((a) =>
-        !accountId || a.id === accountId ? { ...a, lastSynced: now } : a
-      ),
-      trades: [newTrade, ...prev.trades].sort((a, b) => b.entryTime.localeCompare(a.entryTime)),
+      trades: prev.trades.filter(isDhanTrade),
     }));
-    pushToast(`Synced 1 new fill from ${sampleAcc.broker} (${symbol}).`);
+    pushToast(
+      removed > 0
+        ? `Removed ${removed} non-Dhan trade(s). Kept ${kept.length} Dhan trade(s).`
+        : 'No non-Dhan trades found.',
+      'info'
+    );
   };
 
   const upsertJournalEntry = (date: string, patch: Partial<DayJournalEntry>) => {
@@ -557,9 +702,10 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
     setState({
       accounts: INITIAL_ACCOUNTS,
-      trades: generateSeedTrades(),
+      trades: [],
       playbooks: INITIAL_PLAYBOOKS,
       journalEntries: INITIAL_JOURNAL_ENTRIES,
       notes: INITIAL_NOTES,
@@ -569,7 +715,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
       chatMessages: [],
       aiSettings: DEFAULT_AI_SETTINGS,
     });
-    pushToast('Reset workspace to fresh demo dataset.', 'info');
+    pushToast('Cleared workspace to clean Dhan-only state.', 'info');
   };
 
   return (
@@ -605,6 +751,11 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
         chatMessages: state.chatMessages,
         aiSettings: state.aiSettings,
         stats,
+        dhanAutoSyncEnabled,
+        setDhanAutoSyncEnabled,
+        dhanLastAutoSync,
+        dhanLastAutoSyncStatus,
+        dhanNextAutoSync,
         addTrade,
         addTradesBulk,
         updateTrade,
@@ -613,6 +764,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
         assignPlaybookBulk,
         addAccount,
         syncBroker,
+        clearNonDhanTrades,
         upsertJournalEntry,
         addNote,
         updateNote,

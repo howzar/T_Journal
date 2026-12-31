@@ -12,7 +12,31 @@
  *   DHAN_ACCESS_TOKEN=<your-jwt-token>
  *   DHAN_CLIENT_ID=<your-client-id>
  */
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Zero-dependency .env loader (reads project root .env without overriding explicit env vars)
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const envPath = path.resolve(__dirname, '..', '.env');
+if (fs.existsSync(envPath)) {
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq === -1) continue;
+    const key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
 
 const PORT = Number(process.env.DHAN_PORT || 8787);
 const HOST = '127.0.0.1';
@@ -63,7 +87,14 @@ const server = http.createServer(async (req, res) => {
 
   const parsed = new URL(req.url || '/', `http://${HOST}:${PORT}`);
   if (parsed.pathname === '/health') {
-    sendJson(res, 200, { ok: true, service: 'zellajournal-dhan-proxy', base: DHAN_BASE });
+    sendJson(res, 200, {
+      ok: true,
+      service: 'zellajournal-dhan-proxy',
+      base: DHAN_BASE,
+      envLoaded: fs.existsSync(envPath),
+      hasClientId: Boolean((process.env.DHAN_CLIENT_ID || '').trim()),
+      hasAccessToken: Boolean((process.env.DHAN_ACCESS_TOKEN || '').trim()),
+    });
     return;
   }
 
@@ -112,5 +143,8 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`ZellaJournal DhanHQ v2 read-only proxy listening on http://${HOST}:${PORT}`);
+  console.log(
+    `.env loaded: ${fs.existsSync(envPath)} | DHAN_CLIENT_ID: ${Boolean((process.env.DHAN_CLIENT_ID || '').trim())} | DHAN_ACCESS_TOKEN: ${Boolean((process.env.DHAN_ACCESS_TOKEN || '').trim())}`
+  );
   console.log('Allowed endpoints: /dhan/fundlimit, /dhan/trades, /dhan/trades/:from/:to/:page, /dhan/positions, /dhan/holdings, /dhan/orders');
 });

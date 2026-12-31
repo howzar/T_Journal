@@ -72,6 +72,12 @@ export const IntegrationsPage: React.FC = () => {
     stats,
     pushToast,
     resetDemoData,
+    clearNonDhanTrades,
+    dhanAutoSyncEnabled,
+    setDhanAutoSyncEnabled,
+    dhanLastAutoSync,
+    dhanLastAutoSyncStatus,
+    dhanNextAutoSync,
   } = useJournal();
 
   const [mcpClient, setMcpClient] = useState<'claude' | 'cursor' | 'chatgpt' | 'antigravity'>('claude');
@@ -390,6 +396,29 @@ export const IntegrationsPage: React.FC = () => {
           </span>
         </div>
 
+        <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <label className="flex items-center gap-2.5 cursor-pointer font-semibold text-emerald-950">
+            <input
+              type="checkbox"
+              checked={dhanAutoSyncEnabled}
+              onChange={(e) => setDhanAutoSyncEnabled(e.target.checked)}
+              className="w-4 h-4 accent-emerald-600 cursor-pointer"
+            />
+            <span>Auto-sync Dhan every 30 min (09:30 AM – 4:00 PM IST, Mon–Fri)</span>
+          </label>
+          <div className="font-mono text-[11px] text-emerald-800 flex flex-wrap items-center gap-3">
+            <span>Next: <strong>{dhanAutoSyncEnabled ? dhanNextAutoSync : 'Paused'}</strong></span>
+            {dhanLastAutoSync && (
+              <span className="text-emerald-700/80">
+                Last: {new Date(dhanLastAutoSync).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
+          <div className="w-full text-[11px] text-emerald-800/90 font-mono">
+            Status: {dhanLastAutoSyncStatus}
+          </div>
+        </div>
+
         <div className="p-3 rounded-xl bg-[#0e0b1d] text-emerald-300 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2">
           <span>Start CORS proxy before syncing: <strong>npm run dhan-proxy</strong> (http://127.0.0.1:8787)</span>
           <button
@@ -414,12 +443,12 @@ export const IntegrationsPage: React.FC = () => {
             />
           </label>
           <label className="text-xs font-semibold text-[#646880] lg:col-span-2">
-            JWT Access Token (24h token from Dhan Web → APIs)
+            JWT Access Token (optional if set in <code className="font-mono text-[10px]">.env</code>)
             <input
               type="password"
               value={dhanCfg.accessToken}
               onChange={(e) => updateDhan({ accessToken: e.target.value })}
-              placeholder="Paste DhanHQ v2 JWT access-token…"
+              placeholder="Leave blank to use DHAN_ACCESS_TOKEN from .env…"
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[#e7e5f2] text-xs font-mono text-[#111322]"
             />
           </label>
@@ -468,14 +497,14 @@ export const IntegrationsPage: React.FC = () => {
             </>
           )}
           <button
-            disabled={dhanBusy || !dhanCfg.accessToken.trim()}
+            disabled={dhanBusy}
             onClick={handleTestDhan}
             className="px-4 py-2 rounded-lg border border-[#e7e5f2] bg-[#faf9fe] hover:bg-violet-50 text-xs font-semibold text-[#111322] disabled:opacity-40 cursor-pointer"
           >
             Test Fund Limit
           </button>
           <button
-            disabled={dhanBusy || !dhanCfg.accessToken.trim()}
+            disabled={dhanBusy}
             onClick={handleSyncDhan}
             className="px-4 py-2 rounded-lg zella-gradient text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
@@ -547,16 +576,24 @@ export const IntegrationsPage: React.FC = () => {
       </div>
 
       {/* Workspace Data Reset */}
-      <div className="zella-card p-4 flex items-center justify-between">
+      <div className="zella-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-[#646880]">
           All trades, notes, rules, playbooks, and AI settings persist locally in your browser.
         </div>
-        <button
-          onClick={resetDemoData}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={clearNonDhanTrades}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Clear Non-Dhan Trades
+          </button>
+          <button
+            onClick={resetDemoData}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Clear All Trades
+          </button>
+        </div>
       </div>
     </div>
   );

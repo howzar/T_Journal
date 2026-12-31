@@ -43,53 +43,15 @@ export const BROKER_CATALOG = [
 
 export const INITIAL_ACCOUNTS: Account[] = [
   {
-    id: 'acc-main',
-    name: 'Main Equities & Options',
-    broker: 'Interactive Brokers',
+    id: 'acc-dhan',
+    name: 'Dhan Live Account',
+    broker: 'Dhan (DhanHQ v2)',
     type: 'Live',
     currency: 'INR',
-    startingBalance: 100000,
-    currentBalance: 100000,
-    color: '#6d3df5',
-    lastSynced: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'acc-topstep',
-    name: 'TopStep 50K Combine',
-    broker: 'TopStepX',
-    type: 'Prop Evaluation',
-    currency: 'INR',
-    startingBalance: 50000,
-    currentBalance: 50000,
-    color: '#277dff',
-    lastSynced: new Date(Date.now() - 14 * 60 * 1000).toISOString(),
-    propRules: {
-      firm: 'TopStep',
-      profitTarget: 3000,
-      maxDailyLoss: 1000,
-      maxTrailingDrawdown: 2000,
-      minTradingDays: 5,
-      consistencyCapPct: 50,
-    },
-  },
-  {
-    id: 'acc-ftmo',
-    name: 'FTMO 100K Funded',
-    broker: 'MetaTrader 5',
-    type: 'Funded Prop',
-    currency: 'INR',
-    startingBalance: 100000,
-    currentBalance: 100000,
-    color: '#d700be',
-    lastSynced: new Date(Date.now() - 48 * 60 * 1000).toISOString(),
-    propRules: {
-      firm: 'FTMO',
-      profitTarget: 10000,
-      maxDailyLoss: 5000,
-      maxTrailingDrawdown: 10000,
-      minTradingDays: 4,
-      consistencyCapPct: 40,
-    },
+    startingBalance: 0,
+    currentBalance: 0,
+    color: '#16a34a',
+    lastSynced: new Date().toISOString(),
   },
 ];
 
@@ -464,55 +426,16 @@ export function generateSeedTrades(): Trade[] {
   return trades.sort((a, b) => b.entryTime.localeCompare(a.entryTime));
 }
 
-export const INITIAL_JOURNAL_ENTRIES: Record<string, DayJournalEntry> = {
-  '2026-12-30': {
-    date: '2026-12-30',
-    preMarketBias: 'Bullish',
-    preMarketNotes: 'SPY holding above prior day value area high ($590). Looking for clean ORB-15 breakouts in NVDA/QQQ and avoiding early VWAP fades.',
-    keyLevels: 'SPY 590.20 / 594.80 · QQQ 514.50 / 518.90 · ES 5972 / 5998',
-    postSessionNotes: 'Stayed patient off the open. Best executions came when waiting for the 5m candle close. Minor slip late afternoon.',
-    planAdherenceScore: 86,
-    mood: 'Locked In',
-    aiSentimentBrief:
-      'SPY bullish above $590.20 with expanding overnight volume. High-probability zone: first 45 min after open on ORB-15 and VWAP Bounce setups. Avoid counter-trend fades before 10:00 ET.',
-    tomorrowFocus: 'Cap session at 3 trades and honor the 10:00 ET cool-off before considering any mean-reversion entry.',
-  },
-  '2026-12-29': {
-    date: '2026-12-29',
-    preMarketBias: 'Neutral',
-    preMarketNotes: 'Mixed overnight futures ahead of macro print. Keep size at 0.75R until direction confirms.',
-    keyLevels: 'SPY 587.00 / 592.10 · NVDA 139.50 / 144.20',
-    postSessionNotes: 'Took one unnecessary early fade before 10 AM. Recovered nicely on the VWAP reclaim.',
-    planAdherenceScore: 74,
-    mood: 'Balanced',
-  },
-};
+export const INITIAL_JOURNAL_ENTRIES: Record<string, DayJournalEntry> = {};
 
 export const INITIAL_NOTES: NotebookNote[] = [
   {
-    id: 'note-1',
-    title: 'Weekly Review — What Actually Printed Money',
-    folder: 'Weekly Recaps',
-    tags: ['review', 'edge', 'orb-15'],
-    updatedAt: '2026-12-30T16:30:00Z',
-    aiGenerated: true,
-    content: `## Key Takeaways\n\n- **Top setups:** Opening Range Breakout (ORB-15) and VWAP Bounce drove the vast majority of net profit with disciplined 2R+ runners.\n- **Primary leak:** VWAP Fade trades entered before 10:00 ET showed sharply negative expectancy.\n- **Behavioral trigger:** Sizing up immediately after a >₹700 win correlated with lower win rate and bigger drawdowns.\n\n## Action Items for Next Week\n1. Hard rule: **Zero VWAP Fade entries before 10:00 ET**.\n2. Keep risk flat at 1R even after green days.\n3. Run post-session AI review before closing charts.`,
-  },
-  {
-    id: 'note-2',
-    title: 'Pre-Market Checklist (Cash Open)',
+    id: 'note-checklist',
+    title: 'Pre-Market Checklist (NSE / BSE Open)',
     folder: 'Pre-Market Plans',
-    tags: ['routine', 'checklist'],
-    updatedAt: '2026-12-28T13:15:00Z',
-    content: `## 8:30 AM — Macro & Levels\n- Check economic calendar (CPI, FOMC, Jobless Claims, Powell)\n- Mark PDH / PDL / PMH / PML on SPY, QQQ, ES, NQ\n\n## 9:15 AM — Game Plan\n- Pick max 2 watchlist tickers with RVOL > 1.5x\n- Write invalidation levels before the bell\n- Confirm max daily loss limit (₹1,000 prop / 2R live)`,
-  },
-  {
-    id: 'note-3',
-    title: 'ORB-15 Playbook Refinement Notes',
-    folder: 'Strategy Research',
-    tags: ['orb-15', 'backtest'],
-    updatedAt: '2026-12-22T18:00:00Z',
-    content: `Comparing 1m vs 5m candle close confirmations on ORB-15:\n\n- **5m close** cuts false breakouts by ~30% and improves profit factor significantly.\n- Best results occur when opening range width is moderate (not overly extended > 1.2% overnight gap).\n- Trail stop under the prior 5m higher low after hitting 1.5R.`,
+    tags: ['routine', 'checklist', 'dhan'],
+    updatedAt: new Date().toISOString(),
+    content: `## 8:45 AM IST — Macro & Levels\n- Check Gift Nifty, global cues & scheduled events (RBI / CPI / Expiry)\n- Mark PDH / PDL / PDC on NIFTY, BANKNIFTY & focus stocks\n\n## 9:15 AM IST — Game Plan\n- Select max 2–3 high-RVOL watchlist setups\n- Define exact invalidation / stop loss before entry\n- Stick to daily loss limit and max 3 trades/day`,
   },
 ];
 
@@ -524,18 +447,18 @@ export const INITIAL_RULES: TradingRule[] = [
     metric: 'max_trades_per_day',
     threshold: 3,
     active: true,
-    createdAt: '2026-11-01T09:00:00Z',
+    createdAt: new Date().toISOString(),
     source: 'user',
   },
   {
     id: 'rule-no-fade-early',
-    title: 'No VWAP Fade before 10:00 ET',
-    description: 'Mean reversion fades during the opening drive are your biggest leak.',
+    title: 'No VWAP Fade before 10:00 IST',
+    description: 'Avoid counter-trend fades during the opening drive.',
     metric: 'no_setup_before_hour',
     threshold: 10,
     setupFilter: 'pb-vwap-fade',
     active: true,
-    createdAt: '2026-11-15T09:00:00Z',
+    createdAt: new Date().toISOString(),
     source: 'zella-ai',
   },
   {
@@ -544,17 +467,17 @@ export const INITIAL_RULES: TradingRule[] = [
     description: 'No immediate re-entries flagged as revenge trades after a loss.',
     metric: 'no_revenge_trade',
     active: true,
-    createdAt: '2026-11-20T09:00:00Z',
+    createdAt: new Date().toISOString(),
     source: 'zella-ai',
   },
   {
     id: 'rule-stop-losses',
     title: 'Stop after 2 consecutive losses',
-    description: 'Protect mental capital and prop drawdown limits.',
+    description: 'Protect capital and discipline during choppy sessions.',
     metric: 'stop_after_consecutive_losses',
     threshold: 2,
     active: true,
-    createdAt: '2026-12-01T09:00:00Z',
+    createdAt: new Date().toISOString(),
     source: 'user',
   },
 ];
@@ -636,34 +559,7 @@ export const INITIAL_AGENTS: ZellaAgent[] = [
   },
 ];
 
-export const INITIAL_AGENT_LOGS: AgentLogEntry[] = [
-  {
-    id: 'log-1',
-    agentId: 'ag-at02',
-    agentCode: 'AT-02',
-    timestamp: new Date(Date.now() - 18 * 60 * 1000).toISOString(),
-    summary: 'Scanned recent trades and applied "High Heat" / "A+ Execution" tags cleanly.',
-    affectedCount: 14,
-    kind: 'tag',
-  },
-  {
-    id: 'log-2',
-    agentId: 'ag-ca05',
-    agentCode: 'CA-05',
-    timestamp: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
-    summary: 'Detected oversized risk pattern following >₹700 winning trades.',
-    affectedCount: 6,
-    kind: 'alert',
-  },
-  {
-    id: 'log-3',
-    agentId: 'ag-sa01',
-    agentCode: 'SA-01',
-    timestamp: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
-    summary: 'Generated pre-market briefing for SPY, NVDA, QQQ, and ES.',
-    kind: 'info',
-  },
-];
+export const INITIAL_AGENT_LOGS: AgentLogEntry[] = [];
 
 export const DEFAULT_AI_SETTINGS: AISettings = {
   provider: 'local',

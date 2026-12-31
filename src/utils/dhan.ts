@@ -6,6 +6,7 @@ export interface DhanConfig {
   proxyUrl: string;
   fromDate: string;
   toDate: string;
+  autoSyncEnabled: boolean;
 }
 
 export interface DhanRawTrade {
@@ -54,6 +55,7 @@ export function loadDhanConfig(): DhanConfig {
     proxyUrl: 'http://127.0.0.1:8787',
     fromDate: thirtyAgo,
     toDate: today,
+    autoSyncEnabled: true,
   };
   try {
     const raw = localStorage.getItem(DHAN_CONFIG_KEY);
@@ -164,8 +166,13 @@ export function convertDhanLegsToTrades(
           100
       );
 
+      const stableKey =
+        leg.exchangeTradeId ||
+        leg.orderId ||
+        `${lot.entryTime}-${symbol}-${lot.side}-${matched}-${lot.entryPrice}-${price}`;
+
       trades.push({
-        id: `dhan-${leg.exchangeTradeId || leg.orderId || Date.now()}-${seq++}`,
+        id: `dhan-${stableKey}-${seq++}`,
         accountId,
         symbol,
         assetClass: mapAssetClass(segment, symbol),
@@ -227,10 +234,73 @@ export function convertDhanLegsToTrades(
 function buildHeaders(cfg: DhanConfig) {
   const h: Record<string, string> = {
     'Content-Type': 'application/json',
-    'access-token': cfg.accessToken.trim(),
   };
+  if (cfg.accessToken.trim()) h['access-token'] = cfg.accessToken.trim();
   if (cfg.clientId.trim()) h['client-id'] = cfg.clientId.trim();
   return h;
+}
+
+/**
+ * Computes current IST (Asia/Kolkata) clock components and checks whether `now`
+ * falls within NSE/BSE auto-sync window: Mon–Fri, 09:30–16:00 IST inclusive.
+ */
+export function getISTParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || '';
+  const hour = Number(get('hour')) % 24;
+  const minute = Number(get('minute'));
+  const second = Number(get('second'));
+  const weekday = get('weekday'); // Mon..Sun
+  const isWeekday = !['Sat', 'Sun'].includes(weekday);
+  const totalMinutes = hour * 60 + minute;
+  return {
+    weekday,
+    isWeekday,
+    hour,
+    minute,
+    second,
+    totalMinutes,
+    dateKey: `${get('year')}-${get('month')}-${get('day')}`,
+    slotKey: `${get('year')}-${get('month')}-${get('day')} ${String(hour).padStart(2, '0')}:${minute < 30 ? '00' : '30'}`,
+    inMarketWindow: isWeekday && totalMinutes >= 9 * 60 + 30 && totalMinutes <= 16 * 60,
+  };
+}
+
+/**
+ * Returns the exact next 30-minute IST sync label between 09:30 and 16:00 IST (Mon–Fri).
+ */
+export function getNextDhanAutoSyncLabel(now = new Date()): string {
+  const ist = getISTParts(now);
+  if (ist.isWeekday && ist.totalMinutes < 9 * 60 + 30) {
+    return 'Today 09:30 IST';
+  }
+  if (ist.isWeekday && ist.totalMinutes < 16 * 60) {
+    const nextMin = ist.minute < 30 ? 30 : 0;
+    const nextHour = ist.minute < 30 ? ist.hour : ist.hour + 1;
+    if (nextHour * 60 + nextMin <= 16 * 60) {
+      return `Today ${String(nextHour).padStart(2, '0')}:${String(nextMin).padStart(2, '0')} IST`;
+    }
+  }
+  // Find next weekday 09:30 IST
+  const probe = new Date(now.getTime() + 86400000);
+  for (let i = 0; i < 5; i++) {
+    const p = getISTParts(probe);
+    if (p.isWeekday) {
+      return `${p.weekday} 09:30 IST`;
+    }
+    probe.setTime(probe.getTime() + 86400000);
+  }
+  return 'Next trading day 09:30 IST';
 }
 
 export async function testDhanConnection(cfg: DhanConfig): Promise<DhanFundLimit> {

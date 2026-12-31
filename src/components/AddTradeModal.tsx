@@ -6,9 +6,8 @@ import { parseCSVTrades } from '../utils/analytics';
 import { convertDhanLegsToTrades, fetchDhanTrades, loadDhanConfig } from '../utils/dhan';
 
 const SAMPLE_CSV = `symbol,side,qty,entryPrice,exitPrice,fees,entryTime,exitTime,notes
-NVDA,LONG,100,141.50,146.20,3.20,2026-12-30T10:15:00Z,2026-12-30T11:02:00Z,Clean ORB-15 breakout
-AAPL,SHORT,150,234.80,236.10,3.50,2026-12-30T09:42:00Z,2026-12-30T09:58:00Z,Early fade into strong open
-ES,LONG,1,5982.00,5991.50,4.20,2026-12-30T13:20:00Z,2026-12-30T14:05:00Z,VWAP reclaim runner`;
+RELIANCE,LONG,25,1245.50,1268.20,42.50,2026-12-30T10:15:00Z,2026-12-30T11:02:00Z,Clean ORB-15 breakout
+NIFTY26DEC24500CE,LONG,75,112.40,146.80,62.95,2026-12-30T09:42:00Z,2026-12-30T10:18:00Z,Opening drive call`;
 
 export const AddTradeModal: React.FC = () => {
   const {
@@ -25,8 +24,8 @@ export const AddTradeModal: React.FC = () => {
 
   const [tab, setTab] = useState<'manual' | 'csv' | 'sync' | 'dhan'>('manual');
   const [dhanBusy, setDhanBusy] = useState(false);
-  const [accountId, setAccountId] = useState(accounts[0]?.id ?? 'acc-main');
-  const [symbol, setSymbol] = useState('NVDA');
+  const [accountId, setAccountId] = useState(accounts[0]?.id ?? 'acc-dhan');
+  const [symbol, setSymbol] = useState('NIFTY26DEC24500CE');
   const [assetClass, setAssetClass] = useState<AssetClass>('stocks');
   const [side, setSide] = useState<TradeSide>('LONG');
   const [qty, setQty] = useState('100');
@@ -410,12 +409,6 @@ export const AddTradeModal: React.FC = () => {
                   disabled={dhanBusy}
                   onClick={async () => {
                     const cfg = loadDhanConfig();
-                    if (!cfg.accessToken.trim()) {
-                      setShowAddTradeModal(false);
-                      setRoute('integrations');
-                      pushToast('Add your Dhan access token in AI & MCP Sync.', 'info');
-                      return;
-                    }
                     setDhanBusy(true);
                     try {
                       const legs = await fetchDhanTrades(cfg, 'today');
@@ -423,7 +416,12 @@ export const AddTradeModal: React.FC = () => {
                       addTradesBulk(matched);
                       setShowAddTradeModal(false);
                     } catch (err) {
-                      pushToast(err instanceof Error ? err.message : 'Dhan sync failed', 'warning');
+                      pushToast(
+                        err instanceof Error
+                          ? `${err.message} (Check .env + npm run dhan-proxy)`
+                          : 'Dhan sync failed',
+                        'warning'
+                      );
                     } finally {
                       setDhanBusy(false);
                     }

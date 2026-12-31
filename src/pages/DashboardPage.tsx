@@ -48,6 +48,7 @@ export const DashboardPage: React.FC = () => {
     setSelectedDate,
     setSelectedTradeId,
     setShowCopilotDrawer,
+    syncBroker,
   } = useJournal();
 
   const [calYear, setCalYear] = useState(2026);
@@ -143,26 +144,32 @@ export const DashboardPage: React.FC = () => {
             <span className="font-semibold text-purple-300 uppercase tracking-wide text-[10px] mr-2">
               Zella AI Insight
             </span>
-            <span className="text-slate-100">
-              Your top 2 setups (
-              <strong>{playbookStats[0]?.playbook.name.split(' (')[0]}</strong> &amp;{' '}
-              <strong>{playbookStats[1]?.playbook.name.split(' (')[0]}</strong>) generated{' '}
-              <strong className="text-emerald-400 font-mono">
-                {formatCurrency(top2Pnl, hideAmounts, true)}
-              </strong>{' '}
-              — all other setups netted{' '}
-              <strong className={`font-mono ${otherPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                {formatCurrency(otherPnl, hideAmounts, true)}
-              </strong>
-              .
-            </span>
+            {stats.totalTrades === 0 ? (
+              <span className="text-slate-100">
+                Your journal is clean and ready for <strong>DhanHQ v2</strong> trades. Connect your token in <strong>.env</strong> and click <strong>Sync Dhan Trades</strong> to pull real executions.
+              </span>
+            ) : (
+              <span className="text-slate-100">
+                Your top 2 setups (
+                <strong>{playbookStats[0]?.playbook.name.split(' (')[0]}</strong> &amp;{' '}
+                <strong>{playbookStats[1]?.playbook.name.split(' (')[0]}</strong>) generated{' '}
+                <strong className="text-emerald-400 font-mono">
+                  {formatCurrency(top2Pnl, hideAmounts, true)}
+                </strong>{' '}
+                — all other setups netted{' '}
+                <strong className={`font-mono ${otherPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {formatCurrency(otherPnl, hideAmounts, true)}
+                </strong>
+                .
+              </span>
+            )}
           </div>
         </div>
         <button
-          onClick={() => setShowCopilotDrawer(true)}
+          onClick={() => (stats.totalTrades === 0 ? syncBroker() : setShowCopilotDrawer(true))}
           className="shrink-0 px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
         >
-          Ask Zella why
+          {stats.totalTrades === 0 ? 'Sync Dhan Trades' : 'Ask Zella why'}
           <ArrowUpRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -277,8 +284,8 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="flex-1 min-h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[235px] w-full min-w-0 overflow-hidden">
+            <ResponsiveContainer width="100%" height={235}>
               <RadarChart data={radarData}>
                 <PolarGrid stroke="#e7e5f2" />
                 <PolarAngleAxis dataKey="metric" tick={{ fontSize: 10, fill: '#646880' }} />
@@ -305,8 +312,8 @@ export const DashboardPage: React.FC = () => {
             <h3 className="font-display font-bold text-sm text-[#111322]">Daily Net Cumulative P&amp;L</h3>
             <p className="text-[11px] text-[#646880]">Equity curve across selected range</p>
           </div>
-          <div className="flex-1 min-h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[235px] w-full min-w-0 overflow-hidden">
+            <ResponsiveContainer width="100%" height={235}>
               <AreaChart data={equitySeries}>
                 <defs>
                   <linearGradient id="pnlGrad" x1="0" y1="0" x2="0" y2="1">
@@ -333,8 +340,8 @@ export const DashboardPage: React.FC = () => {
             <h3 className="font-display font-bold text-sm text-[#111322]">Net Daily P&amp;L</h3>
             <p className="text-[11px] text-[#646880]">Green vs. red session distribution</p>
           </div>
-          <div className="flex-1 min-h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[235px] w-full min-w-0 overflow-hidden">
+            <ResponsiveContainer width="100%" height={235}>
               <BarChart data={equitySeries.slice(-24)}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0eef8" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#646880' }} />
@@ -473,7 +480,18 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
           <div className="divide-y divide-[#f0eef8] flex-1">
-            {filteredTrades.slice(0, 8).map((t) => (
+            {filteredTrades.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <p className="text-xs text-[#646880]">No trades yet — only real Dhan trades will appear here.</p>
+                <button
+                  onClick={() => setRoute('integrations')}
+                  className="text-xs font-semibold text-[#6d3df5] hover:underline cursor-pointer"
+                >
+                  Open DhanHQ v2 Sync →
+                </button>
+              </div>
+            ) : (
+              filteredTrades.slice(0, 8).map((t) => (
               <button
                 key={t.id}
                 onClick={() => setSelectedTradeId(t.id)}
@@ -508,7 +526,8 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
               </button>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>

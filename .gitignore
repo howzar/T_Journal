@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Production build outputs
+dist/
+dist-ssr/
+*.local
+
+# Environment variables & secrets (NEVER commit these!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+secrets.*
+
+# Exported journal / MCP context data (contains personal trades)
+zellajournal-context.json
+*trades*.csv
+*tradebook*.csv
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

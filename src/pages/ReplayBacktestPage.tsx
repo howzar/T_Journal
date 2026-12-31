@@ -196,6 +196,13 @@ export const ReplayBacktestPage: React.FC = () => {
         </button>
       </div>
 
+      {mode === 'replay' && !trade && (
+        <div className="zella-card p-12 text-center space-y-2">
+          <p className="text-sm font-semibold text-[#111322]">No trades to replay yet</p>
+          <p className="text-xs text-[#646880]">Sync your Dhan account or switch to <strong>BT-04 Backtester</strong> above to simulate a strategy.</p>
+        </div>
+      )}
+
       {mode === 'replay' && trade && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           <div className="xl:col-span-9 zella-card p-5 space-y-4">

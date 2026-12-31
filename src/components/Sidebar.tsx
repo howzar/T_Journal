@@ -42,7 +42,15 @@ const AI_ITEMS: NavItem[] = [
 ];
 
 export const Sidebar: React.FC = () => {
-  const { route, setRoute, setShowAddTradeModal, agents, aiSettings } = useJournal();
+  const {
+    route,
+    setRoute,
+    setShowAddTradeModal,
+    agents,
+    aiSettings,
+    dhanAutoSyncEnabled,
+    dhanNextAutoSync,
+  } = useJournal();
   const activeAgents = agents.filter((a) => a.active).length;
 
   return (
@@ -139,12 +147,12 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       {/* Live AI status card */}
-      <div className="p-3 m-3 rounded-xl bg-white/[0.05] border border-white/10">
+      <div className="p-3 m-3 rounded-xl bg-white/[0.05] border border-white/10 space-y-1.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-white">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-soft" />
           <span>{activeAgents} AI Agents Active</span>
         </div>
-        <div className="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+        <div className="text-[11px] text-slate-400 flex items-center justify-between">
           <span>
             Engine:{' '}
             <strong className="text-purple-300 font-medium uppercase">
@@ -157,6 +165,15 @@ export const Sidebar: React.FC = () => {
           >
             Config
           </button>
+        </div>
+        <div className="pt-1.5 border-t border-white/10 text-[10px] flex items-center justify-between font-mono">
+          <span className="flex items-center gap-1.5 text-slate-300">
+            <span className={`w-1.5 h-1.5 rounded-full ${dhanAutoSyncEnabled ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+            Dhan 30m
+          </span>
+          <span className="text-emerald-300 truncate max-w-[110px]" title={dhanAutoSyncEnabled ? `Next auto-sync: ${dhanNextAutoSync}` : 'Auto-sync paused'}>
+            {dhanAutoSyncEnabled ? dhanNextAutoSync.replace(' IST', '') : 'Paused'}
+          </span>
         </div>
       </div>
     </aside>
