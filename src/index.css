@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-zella-bg: #f6f5fb;
+  --color-zella-sidebar: #141026;
+  --color-zella-sidebar-hover: #211b3b;
+  --color-zella-sidebar-active: #2c2350;
+  --color-zella-purple: #6d3df5;
+  --color-zella-violet: #852df9;
+  --color-zella-pink: #d700be;
+  --color-zella-blue: #277dff;
+  --color-zella-green: #16a34a;
+  --color-zella-green-bg: #e8f8ef;
+  --color-zella-red: #dc2626;
+  --color-zella-red-bg: #fdecec;
+  --color-zella-border: #e7e5f2;
+  --color-zella-ink: #111322;
+  --color-zella-muted: #646880;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-zella-bg);
+    color: var(--color-zella-ink);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.zella-gradient {
+  background: linear-gradient(135deg, #277dff 0%, #7b35f7 52%, #d700be 100%);
+}
+
+.zella-gradient-text {
+  background: linear-gradient(135deg, #277dff 0%, #7b35f7 52%, #d700be 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.zella-card {
+  background: #ffffff;
+  border: 1px solid #e7e5f2;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(17, 19, 34, 0.03), 0 4px 16px rgba(109, 61, 245, 0.03);
+}
+
+.zella-card-dark {
+  background: #141026;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d0e6;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b5aed1;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
