@@ -19,6 +19,17 @@ An AI-powered trading journal and analytics web app inspired by TradeZella, buil
 
 ## Quick Start (Windows PowerShell)
 
+### One-Click Start (Easiest)
+Double-click **`start-zellajournal.bat`** (after filling in `.env`). It automatically:
+- Installs `node_modules` if missing
+- Starts **`npm run dhan-proxy`** (`http://127.0.0.1:8787`) if not already running
+- Starts **`npm run dev`** (`http://localhost:5173`) if not already running
+- Opens **`http://localhost:5173/`** in your default browser
+
+To stop both servers anytime, double-click **`stop-zellajournal.bat`**.
+
+### Manual Start
+
 ### 1. Install Dependencies
 ```powershell
 npm install
