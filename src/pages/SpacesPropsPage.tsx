@@ -28,7 +28,7 @@ export const SpacesPropsPage: React.FC = () => {
       name: accName.trim(),
       broker,
       type,
-      currency: 'USD',
+      currency: 'INR',
       startingBalance: bal,
       color: type === 'Live' ? '#6d3df5' : '#277dff',
       propRules:
@@ -48,7 +48,7 @@ export const SpacesPropsPage: React.FC = () => {
   };
 
   const copyMentorReport = async () => {
-    const summary = `ZellaJournal Mentor Snapshot\nZella Score: ${stats.zellaScore.toFixed(2)}\nTrades: ${stats.totalTrades} | Win Rate: ${formatPct(stats.winRate)} | Profit Factor: ${stats.profitFactor.toFixed(2)}\nAvg R: ${stats.avgR.toFixed(2)}R | Day Win %: ${formatPct(stats.dayWinRate)}\nMax Drawdown: ${formatPct(stats.maxDrawdownPct, 2)}\n${hideAmounts ? '(Dollar amounts masked)' : `Net P&L: ${formatCurrency(stats.netPnl, false, true)}`}`;
+    const summary = `ZellaJournal Mentor Snapshot\nZella Score: ${stats.zellaScore.toFixed(2)}\nTrades: ${stats.totalTrades} | Win Rate: ${formatPct(stats.winRate)} | Profit Factor: ${stats.profitFactor.toFixed(2)}\nAvg R: ${stats.avgR.toFixed(2)}R | Day Win %: ${formatPct(stats.dayWinRate)}\nMax Drawdown: ${formatPct(stats.maxDrawdownPct, 2)}\n${hideAmounts ? '(INR amounts masked)' : `Net P&L: ${formatCurrency(stats.netPnl, false, true)}`}`;
     await navigator.clipboard.writeText(summary);
     setCopiedMentor(true);
     pushToast('Copied shareable Mentor Mode snapshot!');
@@ -169,7 +169,7 @@ export const SpacesPropsPage: React.FC = () => {
           </div>
           <h3 className="font-display font-bold text-lg">Share your journal with a mentor or trading group</h3>
           <p className="text-xs text-slate-300 max-w-xl">
-            Toggle the topbar eye icon anytime to hide dollar amounts while keeping your Win %, R-Multiples, Profit Factor, and Zella Score visible for coaching reviews.
+            Toggle the topbar eye icon anytime to hide INR (₹) amounts while keeping your Win %, R-Multiples, Profit Factor, and Zella Score visible for coaching reviews.
           </p>
         </div>
         <button
@@ -209,7 +209,7 @@ export const SpacesPropsPage: React.FC = () => {
               </label>
             </div>
             <label className="block text-xs font-semibold text-[#646880]">
-              Starting Balance ($)
+              Starting Balance (₹)
               <input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-[#e7e5f2] text-sm font-mono" />
             </label>
             <div className="flex justify-end gap-2">

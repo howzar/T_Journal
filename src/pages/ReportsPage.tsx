@@ -278,7 +278,7 @@ export const ReportsPage: React.FC = () => {
                 ['Trade Expectancy', formatCurrency(stats.expectancy, hideAmounts, true)],
                 ['Avg R-Multiple', `${stats.avgR.toFixed(2)}R`],
                 ['Total R Earned', `${stats.totalR.toFixed(2)}R`],
-                ['Max Drawdown ($)', formatCurrency(-stats.maxDrawdown, hideAmounts)],
+                ['Max Drawdown (₹)', formatCurrency(-stats.maxDrawdown, hideAmounts)],
                 ['Max Drawdown (%)', formatPct(stats.maxDrawdownPct, 2)],
                 ['Recovery Factor', stats.recoveryFactor.toFixed(2)],
                 ['Sharpe Estimate', stats.sharpeEstimate.toFixed(2)],
@@ -551,8 +551,8 @@ export const ReportsPage: React.FC = () => {
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0eef8" />
-                  <XAxis type="number" dataKey="mae" name="MAE ($)" tick={{ fontSize: 10 }} />
-                  <YAxis type="number" dataKey="mfe" name="MFE ($)" tick={{ fontSize: 10 }} />
+                  <XAxis type="number" dataKey="mae" name="MAE (₹)" tick={{ fontSize: 10 }} />
+                  <YAxis type="number" dataKey="mfe" name="MFE (₹)" tick={{ fontSize: 10 }} />
                   <ZAxis type="number" dataKey="absPnl" range={[30, 260]} />
                   <Tooltip cursor={{ strokeDasharray: '3 3' }} />
                   <Scatter data={scatterData}>

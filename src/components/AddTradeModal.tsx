@@ -201,7 +201,7 @@ export const AddTradeModal: React.FC = () => {
                   <input type="number" step="any" value={exitPrice} onChange={(e) => setExitPrice(e.target.value)} className="mt-1 w-full px-2.5 py-2 rounded-lg border border-[#e7e5f2] text-sm font-mono text-[#111322]" />
                 </label>
                 <label className="text-xs font-medium text-[#646880]">
-                  Fees ($)
+                  Fees (₹)
                   <input type="number" step="any" value={fees} onChange={(e) => setFees(e.target.value)} className="mt-1 w-full px-2.5 py-2 rounded-lg border border-[#e7e5f2] text-sm font-mono text-[#111322]" />
                 </label>
               </div>
@@ -335,7 +335,7 @@ export const AddTradeModal: React.FC = () => {
                     <div key={t.id} className="flex items-center justify-between text-xs font-mono py-1 border-b border-[#efedf7] last:border-0">
                       <span className="font-semibold">{t.symbol} <span className={t.side === 'LONG' ? 'text-emerald-600' : 'text-rose-600'}>{t.side}</span> × {t.qty}</span>
                       <span className={t.netPnl >= 0 ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold'}>
-                        {t.netPnl >= 0 ? '+' : ''}${t.netPnl.toFixed(2)}
+                        {t.netPnl >= 0 ? '+' : ''}₹{t.netPnl.toFixed(2)}
                       </span>
                     </div>
                   ))}

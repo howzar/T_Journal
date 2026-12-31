@@ -88,7 +88,7 @@ export const Topbar: React.FC = () => {
         {/* Privacy hide amounts toggle */}
         <button
           onClick={() => setHideAmounts(!hideAmounts)}
-          title={hideAmounts ? 'Show dollar amounts' : 'Hide dollar amounts (Mentor privacy)'}
+          title={hideAmounts ? 'Show ₹ amounts' : 'Hide ₹ amounts (Mentor privacy)'}
           className={`p-2 rounded-lg border transition cursor-pointer ${
             hideAmounts
               ? 'bg-violet-50 border-violet-300 text-[#6d3df5]'

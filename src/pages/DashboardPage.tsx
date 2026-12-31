@@ -316,7 +316,7 @@ export const DashboardPage: React.FC = () => {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0eef8" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#646880' }} />
-                <YAxis tick={{ fontSize: 10, fill: '#646880' }} tickFormatter={(v) => (hideAmounts ? '••' : `$${v}`)} />
+                <YAxis tick={{ fontSize: 10, fill: '#646880' }} tickFormatter={(v) => (hideAmounts ? '••' : `₹${v}`)} />
                 <Tooltip
                   formatter={(v: number) => [formatCurrency(v, hideAmounts, true), 'Cumulative P&L']}
                   contentStyle={{ borderRadius: 10, borderColor: '#e7e5f2', fontSize: 12 }}
@@ -338,7 +338,7 @@ export const DashboardPage: React.FC = () => {
               <BarChart data={equitySeries.slice(-24)}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0eef8" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#646880' }} />
-                <YAxis tick={{ fontSize: 10, fill: '#646880' }} tickFormatter={(v) => (hideAmounts ? '••' : `$${v}`)} />
+                <YAxis tick={{ fontSize: 10, fill: '#646880' }} tickFormatter={(v) => (hideAmounts ? '••' : `₹${v}`)} />
                 <Tooltip
                   formatter={(v: number) => [formatCurrency(v, hideAmounts, true), 'Day P&L']}
                   contentStyle={{ borderRadius: 10, borderColor: '#e7e5f2', fontSize: 12 }}

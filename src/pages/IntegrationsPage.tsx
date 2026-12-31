@@ -100,7 +100,7 @@ export const IntegrationsPage: React.FC = () => {
       name: `Dhan Trading (${dhanCfg.clientId || 'Live'})`,
       broker: 'Dhan (DhanHQ v2)',
       type: 'Live',
-      currency: 'USD',
+      currency: 'INR',
       startingBalance: Math.round(
         Number(dhanFunds?.availabelBalance ?? dhanFunds?.availableBalance ?? 100000)
       ),

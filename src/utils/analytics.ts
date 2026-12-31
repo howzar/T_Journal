@@ -8,27 +8,27 @@ import {
 } from '../types';
 
 export function formatCurrency(value: number, hideAmounts = false, showSign = false): string {
-  if (hideAmounts) return showSign ? (value >= 0 ? '+$•••' : '-$•••') : '$•••';
+  if (hideAmounts) return showSign ? (value >= 0 ? '+₹•••' : '-₹•••') : '₹•••';
   const abs = Math.abs(value);
-  const formatted = abs.toLocaleString('en-US', {
+  const formatted = abs.toLocaleString('en-IN', {
     minimumFractionDigits: abs >= 1000 ? 0 : 2,
     maximumFractionDigits: abs >= 1000 ? 0 : 2,
   });
-  if (value < 0) return `-$${formatted}`;
-  if (showSign && value > 0) return `+$${formatted}`;
-  return `$${formatted}`;
+  if (value < 0) return `-₹${formatted}`;
+  if (showSign && value > 0) return `+₹${formatted}`;
+  return `₹${formatted}`;
 }
 
 export function formatCurrencyExact(value: number, hideAmounts = false, showSign = false): string {
-  if (hideAmounts) return '$••••';
+  if (hideAmounts) return '₹••••';
   const abs = Math.abs(value);
-  const formatted = abs.toLocaleString('en-US', {
+  const formatted = abs.toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  if (value < 0) return `-$${formatted}`;
-  if (showSign && value > 0) return `+$${formatted}`;
-  return `$${formatted}`;
+  if (value < 0) return `-₹${formatted}`;
+  if (showSign && value > 0) return `+₹${formatted}`;
+  return `₹${formatted}`;
 }
 
 export function formatPct(value: number, digits = 1): string {

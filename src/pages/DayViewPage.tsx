@@ -458,7 +458,7 @@ export const DayViewPage: React.FC = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0eef8" vertical={false} />
                   <XAxis dataKey="time" tick={{ fontSize: 10, fill: '#646880' }} />
-                  <YAxis tick={{ fontSize: 10, fill: '#646880' }} tickFormatter={(v) => (hideAmounts ? '••' : `$${v}`)} />
+                  <YAxis tick={{ fontSize: 10, fill: '#646880' }} tickFormatter={(v) => (hideAmounts ? '••' : `₹${v}`)} />
                   <Tooltip formatter={(v: number) => [formatCurrency(v, hideAmounts, true), 'Running P&L']} />
                   <Area
                     type="monotone"

@@ -55,7 +55,7 @@ function loadInitialState(): PersistedState {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
       if (Array.isArray(parsed.trades) && parsed.trades.length > 0) {
         return {
-          accounts: parsed.accounts ?? INITIAL_ACCOUNTS,
+          accounts: (parsed.accounts ?? INITIAL_ACCOUNTS).map((a) => ({ ...a, currency: 'INR' as const })),
           trades: parsed.trades,
           playbooks: parsed.playbooks ?? INITIAL_PLAYBOOKS,
           journalEntries: parsed.journalEntries ?? INITIAL_JOURNAL_ENTRIES,
@@ -219,7 +219,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const nextTrades = [t, ...prev.trades].sort((a, b) => b.entryTime.localeCompare(a.entryTime));
       return { ...prev, trades: nextTrades };
     });
-    pushToast(`Logged ${t.symbol} ${t.side} (${t.netPnl >= 0 ? '+' : ''}$${t.netPnl.toFixed(0)})`);
+    pushToast(`Logged ${t.symbol} ${t.side} (${t.netPnl >= 0 ? '+' : ''}₹${t.netPnl.toFixed(0)})`);
   };
 
   const addTradesBulk = (newTrades: Trade[]) => {

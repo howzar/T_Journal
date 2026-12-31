@@ -21,7 +21,7 @@ export interface Account {
   name: string;
   broker: string;
   type: 'Live' | 'Prop Evaluation' | 'Funded Prop' | 'Paper';
-  currency: 'USD';
+  currency: 'INR';
   startingBalance: number;
   currentBalance: number;
   color: string;
